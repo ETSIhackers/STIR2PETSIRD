@@ -208,7 +208,7 @@ get_detector_module_tmpl(const std::array<float, 3>& crystal_length, const std::
         for (int rep2 = 0; rep2 < N2; ++rep2)
           {
             petsird::RigidTransformation transform{
-              { { 1.0, 0.0, 0.0, RADIUS + rep0 * crystal_length[0] },
+              { { 1.0, 0.0, 0.0, rep0 * crystal_length[0] }, // radius is now moved to module transforms so STIR can read it
                 { 0.0, 1.0, 0.0,
                   -(rep1 - N1 / 2) * crystal_length[1] }, // somewhat surprising minus sign due to how we rotate (KT thinks)
                 { 0.0, 0.0, 1.0, (rep2 - N2 / 2) * crystal_length[2] } }
@@ -260,8 +260,8 @@ set_scanner_geometry(petsird::ScannerInformation& scanner_info, const stir::Proj
         for (auto angle : angles)
           for (int ax_mod = 0; ax_mod < stir_scanner->get_num_axial_blocks(); ++ax_mod)
             {
-              petsird::RigidTransformation transform{ { { std::cos(angle), std::sin(angle), 0.F, 0.F },
-                                                        { -std::sin(angle), std::cos(angle), 0.F, 0.F },
+              petsird::RigidTransformation transform{ { { std::cos(angle), std::sin(angle), 0.F, radius * std::cos(angle) },
+                                                        { -std::sin(angle), std::cos(angle), 0.F, -radius * std::sin(angle) },
                                                         { 0.F, 0.F, 1.F, MODULE_AXIS_SPACING * ax_mod } } };
               rep_module.transforms.push_back(transform);
             }
@@ -294,8 +294,8 @@ set_scanner_geometry(petsird::ScannerInformation& scanner_info, const stir::Proj
         for (auto angle : angles)
           for (int ax_mod = 0; ax_mod < stir_scanner->get_num_axial_blocks(); ++ax_mod)
             {
-              petsird::RigidTransformation transform{ { { std::cos(angle), std::sin(angle), 0.F, 0.F },
-                                                        { -std::sin(angle), std::cos(angle), 0.F, 0.F },
+              petsird::RigidTransformation transform{ { { std::cos(angle), std::sin(angle), 0.F, radius * std::cos(angle) },
+                                                        { -std::sin(angle), std::cos(angle), 0.F, -radius * std::sin(angle) },
                                                         { 0.F, 0.F, 1.F, MODULE_AXIS_SPACING * ax_mod } } };
               rep_module.transforms.push_back(transform);
             }
@@ -332,7 +332,7 @@ set_scanner_geometry(petsird::ScannerInformation& scanner_info, const stir::Proj
 
     all_tof_resolutions[type_of_module][type_of_module] = TOF_RESOLUTION;
   }
-  // test
+#if 0 // didn't compile while on. Protected in recent STIR
   {
     stir::CartesianCoordinate3D<float> coord_0, coord_1;
     if (auto pdi_ptr = dynamic_cast<const stir::ProjDataInfoGenericNoArcCorr*>(&stir_proj_data_info))
@@ -378,6 +378,7 @@ set_scanner_geometry(petsird::ScannerInformation& scanner_info, const stir::Proj
         stir::error("Cannot handle projdatainfo");
       }
   }
+#endif
   // TODO policy depends on scanner.
   // GE scanners use multiplesAsAllCoincidences
   scanner_info.prompt_event_policy = petsird::CoincidencePolicy::kMultiplesAsSequentialCoincidences;
